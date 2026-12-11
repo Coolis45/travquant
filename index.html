@@ -47,7 +47,6 @@
 
     .app { max-width: 540px; margin: 0 auto; }
 
-    /* Top Bar */
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -75,9 +74,9 @@
     .version-tag {
       font-size: 10px;
       font-weight: 700;
-      color: var(--text-muted);
-      background: var(--surface);
-      border: 1px solid var(--border);
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(16, 185, 129, 0.25);
       padding: 2px 6px;
       border-radius: 6px;
     }
@@ -92,7 +91,6 @@
       color: var(--text-secondary);
     }
 
-    /* Cards */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -111,7 +109,6 @@
       display: block;
     }
 
-    /* Segmented Controls */
     .segmented {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -140,7 +137,6 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     }
 
-    /* Budget Row */
     .budget-row {
       display: grid;
       grid-template-columns: 1fr 1fr 1.2fr;
@@ -195,7 +191,6 @@
       pointer-events: none;
     }
 
-    /* Buttons */
     .cta-btn {
       width: 100%;
       background: var(--text);
@@ -243,7 +238,6 @@
       min-height: 16px;
     }
 
-    /* Diagnostics Card */
     .diag-row {
       display: flex;
       justify-content: space-between;
@@ -267,12 +261,11 @@
     .diag-warn { background: var(--gold-soft); color: var(--gold); }
     .diag-err { background: var(--danger-soft); color: var(--danger); }
 
-    /* Ticket Display */
     .ticket-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      padding-bottom: 16px;
+      padding-bottom: 14px;
       margin-bottom: 8px;
       border-bottom: 1px solid var(--border);
     }
@@ -289,6 +282,19 @@
       color: var(--text-muted);
       font-weight: 500;
     }
+
+    .mode-banner {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 9px;
+      margin-bottom: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .mode-sharp { border-color: rgba(16, 185, 129, 0.3); color: var(--accent); background: var(--accent-soft); }
+    .mode-prelim { border-color: rgba(251, 191, 36, 0.3); color: var(--gold); background: var(--gold-soft); }
 
     .ev-tag {
       background: var(--accent-soft);
@@ -356,7 +362,6 @@
       font-weight: 700;
     }
 
-    /* Collapsible How-To */
     details.howto {
       margin-top: 14px;
       background: var(--bg);
@@ -400,7 +405,6 @@
     }
     .ghost-btn:active { background: #222228; }
 
-    /* Race Breakdown Accordion */
     details.race-item {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -502,7 +506,6 @@
     .ev-neg { color: var(--danger); }
     .h-pct { font-size: 11px; color: var(--text-muted); }
 
-    /* Backtest Box */
     .bt-row {
       display: flex;
       justify-content: space-between;
@@ -521,7 +524,6 @@
     .bt-mid { background: var(--gold-soft); color: var(--gold); }
     .bt-low { background: var(--surface-elevated); color: var(--text-secondary); }
 
-    /* Log Card */
     .log-header {
       display: flex;
       justify-content: space-between;
@@ -579,7 +581,7 @@
       <div class="logo">
         <span class="logo-dot"></span>
         <span>TravQuant</span>
-        <span class="version-tag">v3.1</span>
+        <span class="version-tag">v4.0</span>
       </div>
       <div id="nettoBadge" class="net-pill">Netto 0 kr</div>
     </header>
@@ -607,7 +609,7 @@
         <button id="btBtn" class="sub-cta-btn" onclick="runBacktest()">Backtest (senaste V75)</button>
         <button id="diagBtn" class="sub-cta-btn" onclick="runDiagnostics()">Systemkoll</button>
       </div>
-      <div id="statusBar" class="status-text">Kör ca 45 min före start (15:35 lör) för skarpast data</div>
+      <div id="statusBar" class="status-text">Kör ca 45 min före start (15:35 lör) för skarpast vinnarodds</div>
     </div>
 
     <div id="diagCard" class="card hidden">
@@ -635,9 +637,10 @@
           <div class="ticket-sub" id="ticketGameId">V75</div>
           <h2 class="ticket-title" id="ticketSummary">96 rader · 57,60 kr</h2>
         </div>
-        <div class="ev-tag" id="ticketEv">EV 1.32x</div>
+        <div class="ev-tag" id="ticketEv">EV 1.18x</div>
       </div>
 
+      <div id="modeBanner" class="mode-banner"></div>
       <div id="ticketRows"></div>
 
       <details class="howto">
@@ -666,7 +669,6 @@
   </div>
 
   <script>
-    // Webbmanifest för hemskärms-app
     try {
       const manifest = {
         name: "TravQuant",
@@ -689,18 +691,19 @@
     } catch (e) {}
 
     const ATG_BASE = "https://www.atg.se/services/racinginfo/v1/api";
-    // Exakta radpriser i ören (heltal för att slippa decimalfel)
     const ROW_COSTS_ORE = { V75: 60, V86: 25, V64: 100 };
 
-    const AUTO_POST_BIAS = {
-      1: 1.04, 2: 1.06, 3: 1.06, 4: 1.07, 5: 1.06, 6: 1.01,
-      7: 0.97, 8: 0.93, 9: 0.99, 10: 1.00, 11: 0.96, 12: 0.92
+    // Additiv spårpoäng (log-odds-skala): tydligt avdrag för bakspår (8-15)
+    const AUTO_POST_SCORE = {
+      1: 0.14, 2: 0.22, 3: 0.24, 4: 0.28, 5: 0.24, 6: 0.04,
+      7: -0.14, 8: -0.34, 9: -0.12, 10: -0.10, 11: -0.26, 12: -0.45,
+      13: -0.50, 14: -0.55, 15: -0.60
     };
 
-    const VOLT_POST_BIAS = {
-      1: 1.07, 2: 0.96, 3: 1.04, 4: 0.95, 5: 0.97, 6: 1.05,
-      7: 1.04, 8: 0.99, 9: 0.98, 10: 0.97, 11: 0.96, 12: 0.95,
-      13: 0.94, 14: 0.93, 15: 0.92
+    const VOLT_POST_SCORE = {
+      1: 0.24, 2: -0.08, 3: 0.16, 4: -0.12, 5: -0.06, 6: 0.18,
+      7: 0.14, 8: -0.04, 9: -0.08, 10: -0.12, 11: -0.16, 12: -0.20,
+      13: -0.24, 14: -0.28, 15: -0.32
     };
 
     let selectedGame = "V75";
@@ -771,7 +774,7 @@
           return { data, route: route.name, ms: Math.round(performance.now() - t0) };
         } catch (e) {}
       }
-      throw new Error("Kunde inte nå ATG (alla anslutningsvägar blockerade eller nere).");
+      throw new Error("Kunde inte nå ATG just nu. Kontrollera internetuppkopplingen.");
     }
 
     async function fetchAtgJson(endpoint) {
@@ -799,28 +802,51 @@
       const tenths = Number(t.tenths || 0);
       if (Number.isNaN(min) || Number.isNaN(sec)) return null;
       const total = min * 60 + sec + tenths / 10.0;
-      return (total >= 65.0 && total <= 90.0) ? total : null;
+      return (total >= 65.0 && total <= 92.0) ? total : null;
     }
 
-    function normalizeSingleTime(rawSec, dist = 2140, method = "auto") {
+    function parseRecordDistance(distVal) {
+      if (typeof distVal === "number") return distVal;
+      if (typeof distVal === "string") {
+        const low = distVal.toLowerCase();
+        if (low === "short") return 1640;
+        if (low === "medium") return 2140;
+        if (low === "long") return 2640;
+        const parsed = parseInt(low, 10);
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+      return 2140;
+    }
+
+    function normalizeSingleTime(rawSec, distVal = 2140, method = "auto") {
+      const dist = parseRecordDistance(distVal);
       let adj = rawSec;
       if (dist <= 1700) adj += 0.85;
       else if (dist >= 2600) adj -= 0.85;
-      if (method === "volt") adj -= 1.20;
+      if (String(method).toLowerCase() === "volt") adj -= 1.15;
       return adj;
     }
 
+    // Läser både ATG:s singular `horse.record`, array `horse.records` samt `horse.results`
     function analyzeHorseTimesAndForm(horseObj) {
+      const candidates = [];
+      if (horseObj.record && horseObj.record.time) {
+        candidates.push(horseObj.record);
+      }
+      if (Array.isArray(horseObj.records)) {
+        candidates.push(...horseObj.records);
+      }
+
       let bestCareer = null;
-      for (const rec of (horseObj.records || [])) {
+      for (const rec of candidates) {
         const s = timeObjToSeconds(rec.time);
         if (s !== null) {
-          const norm = normalizeSingleTime(s, rec.distance || 2140, rec.startMethod || "auto");
+          const norm = normalizeSingleTime(s, rec.distance, rec.startMethod || "auto");
           if (bestCareer === null || norm < bestCareer) bestCareer = norm;
         }
       }
 
-      const recentStarts = (horseObj.results || []).slice(0, 5);
+      const recentStarts = Array.isArray(horseObj.results) ? horseObj.results.slice(0, 5) : [];
       const recentTimes = [];
       let recentTop3 = 0;
       let recentGallops = 0;
@@ -829,10 +855,9 @@
         if (r.galloped || r.disqualified) recentGallops++;
         const placeNum = Number(r.place);
         if (placeNum >= 1 && placeNum <= 3) recentTop3++;
-
         const s = timeObjToSeconds(r.kmTime);
         if (s !== null && !r.disqualified) {
-          recentTimes.push(normalizeSingleTime(s, r.distance || 2140, r.startMethod || "auto"));
+          recentTimes.push(normalizeSingleTime(s, r.distance, r.startMethod || "auto"));
         }
       }
 
@@ -842,18 +867,23 @@
 
       let blendedTime = 75.5;
       if (avgRecentTime !== null && bestCareer !== null) {
-        blendedTime = 0.65 * avgRecentTime + 0.35 * bestCareer;
+        blendedTime = 0.60 * avgRecentTime + 0.40 * bestCareer;
       } else if (avgRecentTime !== null) {
         blendedTime = avgRecentTime;
       } else if (bestCareer !== null) {
         blendedTime = bestCareer;
       }
 
-      const formDelta = recentStarts.length > 0
-        ? (recentTop3 / recentStarts.length) * 0.45 - (recentGallops / recentStarts.length) * 0.55
+      const recentBonus = recentStarts.length > 0
+        ? (recentTop3 / recentStarts.length) * 0.40 - (recentGallops / recentStarts.length) * 0.50
         : 0;
 
-      return { blendedTime, formDelta, recentGallops, hasData: (avgRecentTime !== null || bestCareer !== null) };
+      return {
+        blendedTime,
+        recentBonus,
+        recentGallops,
+        hasData: (avgRecentTime !== null || bestCareer !== null)
+      };
     }
 
     function getEntityWinRate(entityObj, minStarts = 10) {
@@ -868,14 +898,16 @@
     }
 
     function evaluateRace(race, raceIdx, gameType) {
-      const raceDist = race.distance || 2140;
+      const raceDist = Number(race.distance) || 2140;
       const raceMethod = race.startMethod || "auto";
       const starts = (race.starts || []).filter(s => s && !s.scratched);
-      if (starts.length === 0) return [];
+      if (starts.length === 0) return { horses: [], usesWinOdds: false, timedCount: 0 };
 
       const horses = starts.map(s => {
         const num = s.number || 0;
         const post = s.postPosition || num;
+        const startDist = Number(s.distance) || raceDist;
+        const handicapMeters = Math.max(0, startDist - raceDist);
         const h = s.horse || {};
         const name = h.name || `Häst ${num}`;
 
@@ -890,7 +922,25 @@
 
         const winRate = (wins + 0.8) / (totalStarts + 6.0);
         const placeRate = (top3 + 2.0) / (totalStarts + 6.0);
+        // Måttlig klassvikt så tilläggs- och spårtrapphästar inte övervärderas
         const classScore = Math.log10(Math.max(earnings / totalStarts, 1000));
+
+        // Årsform från statistics.years
+        const hYears = (h.statistics && h.statistics.years) || {};
+        const hYrKeys = Object.keys(hYears).sort();
+        let yearFormDelta = 0.0;
+        if (hYrKeys.length > 0) {
+          const latestY = hYears[hYrKeys[hYrKeys.length - 1]];
+          const yStarts = Number(latestY.starts) || 0;
+          const yWins = Number((latestY.places && latestY.places["1"])) || 0;
+          const yTop3 = yWins + (Number((latestY.places && latestY.places["2"])) || 0) + (Number((latestY.places && latestY.places["3"])) || 0);
+          if (yStarts >= 3) {
+            const yWinRate = (yWins + 0.4) / (yStarts + 3.0);
+            const yPlaceRate = (yTop3 + 1.0) / (yStarts + 3.0);
+            yearFormDelta = ((yWinRate - winRate) * 2.8) + ((yPlaceRate - placeRate) * 1.2);
+            yearFormDelta = Math.max(-0.45, Math.min(0.55, yearFormDelta));
+          }
+        }
 
         const driver = s.driver || {};
         const driverName = `${driver.firstName || ""} ${driver.lastName || ""}`.trim() || "Okänd kusk";
@@ -905,15 +955,19 @@
 
         let equipBonus = 0.0;
         const equipTags = [];
-        if (frontBare && backBare) { equipBonus += 0.35; equipTags.push("Barfota r.o."); }
-        else if (frontBare || backBare) { equipBonus += 0.15; equipTags.push("Halvbarfota"); }
-        if (shoeChanged && (frontBare || backBare)) { equipBonus += 0.20; equipTags.push("Växel"); }
-        if (sulkyCode === "AM") { equipBonus += 0.25; equipTags.push("Jänkare"); }
+        if (frontBare && backBare) { equipBonus += 0.28; equipTags.push("Barfota r.o."); }
+        else if (frontBare || backBare) { equipBonus += 0.12; equipTags.push("Halvbarfota"); }
+        if (shoeChanged && (frontBare || backBare)) { equipBonus += 0.18; equipTags.push("Växel"); }
+        if (sulkyCode === "AM") { equipBonus += 0.22; equipTags.push("Jänkare"); }
+        if (handicapMeters > 0) { equipTags.push(`+${handicapMeters}m`); }
         if (timeForm.recentGallops >= 2) { equipTags.push("Galopprisk"); }
 
-        const biasMap = raceMethod === "auto" ? AUTO_POST_BIAS : VOLT_POST_BIAS;
-        let postMult = biasMap[post] || 0.98;
-        if (raceDist <= 1700 && raceMethod === "auto" && post <= 5) postMult += 0.03;
+        // Additiv spårpoäng + tydligt straff för 20m/40m tillägg
+        const postMap = raceMethod === "auto" ? AUTO_POST_SCORE : VOLT_POST_SCORE;
+        let postScore = postMap[post] !== undefined ? postMap[post] : -0.20;
+        if (raceDist <= 1700 && raceMethod === "auto" && post <= 5) postScore += 0.12;
+        if (raceDist <= 1700 && raceMethod === "auto" && post >= 8) postScore -= 0.15;
+        const handicapPenalty = (handicapMeters / 20.0) * 0.55;
 
         const pools = s.pools || {};
         const distRaw = Number(pools[gameType] && pools[gameType].betDistribution) || 0;
@@ -926,9 +980,10 @@
         return {
           leg: raceIdx + 1, num, post, name, driver: driverName,
           normTime: timeForm.blendedTime, hasTimeData: timeForm.hasData,
-          formDelta: timeForm.formDelta, winRate, placeRate, classScore,
+          formDelta: timeForm.recentBonus + yearFormDelta,
+          winRate, placeRate, classScore,
           dWinRate, tWinRate, equipBonus, equipTags: equipTags.join(" · "),
-          postMult, streckPct, winOdds, isWinner
+          postScore, handicapPenalty, streckPct, winOdds, isWinner
         };
       });
 
@@ -941,33 +996,48 @@
         const effectiveTime = x.hasTimeData ? x.normTime : avgTime;
         const speedDiff = avgTime - effectiveTime;
         x.rawPower = (
-          speedDiff * 1.05 +
-          x.winRate * 5.2 +
-          x.placeRate * 2.0 +
-          x.classScore * 0.45 +
-          x.dWinRate * 4.0 +
-          x.tWinRate * 2.5 +
+          speedDiff * 0.85 +
+          x.winRate * 4.5 +
+          x.placeRate * 1.8 +
+          x.classScore * 0.22 +
+          x.dWinRate * 3.8 +
+          x.tWinRate * 2.2 +
           x.formDelta +
-          x.equipBonus
-        ) * x.postMult;
+          x.equipBonus +
+          x.postScore -
+          x.handicapPenalty
+        );
       }
 
+      // Skarpare softmax för fundamental sannolikhet
       const maxP = Math.max(...horses.map(x => x.rawPower));
-      const expVals = horses.map(x => Math.exp((x.rawPower - maxP) * 1.15));
+      const expVals = horses.map(x => Math.exp((x.rawPower - maxP) * 1.65));
       const sumExp = expVals.reduce((a, b) => a + b, 0) || 1;
       horses.forEach((x, i) => { x.pFund = expVals[i] / sumExp; });
 
+      // Kalibrering: Ankra i raka vinnarodds (78/22) när tillgängliga, annars i V75-streck (65/35)
       const validOdds = horses.filter(x => x.winOdds > 1.0);
-      if (validOdds.length >= horses.length * 0.7) {
-        const impliedSum = validOdds.reduce((acc, x) => acc + (1.0 / x.winOdds), 0) || 1;
-        for (const x of horses) {
+      const validStreck = horses.filter(x => x.streckPct > 0.001);
+      const usesWinOdds = validOdds.length >= horses.length * 0.7;
+
+      if (usesWinOdds) {
+        // Justera favorit-skräll-bias (exponent 1.08) i vinnarpoolen
+        const adjWeights = horses.map(x => x.winOdds > 1.0 ? Math.pow(1.0 / x.winOdds, 1.08) : 0);
+        const sumAdj = adjWeights.reduce((a, b) => a + b, 0) || 1;
+        horses.forEach((x, i) => {
           if (x.winOdds > 1.0) {
-            const pMarket = (1.0 / x.winOdds) / impliedSum;
-            x.pModel = 0.60 * x.pFund + 0.40 * pMarket;
+            const pMarket = adjWeights[i] / sumAdj;
+            x.pModel = 0.78 * pMarket + 0.22 * x.pFund;
           } else {
-            x.pModel = x.pFund;
+            x.pModel = x.pFund * 0.25;
           }
-        }
+        });
+      } else if (validStreck.length >= horses.length * 0.7) {
+        const sumStreck = horses.reduce((a, x) => a + Math.max(x.streckPct, 0.002), 0) || 1;
+        horses.forEach(x => {
+          const pPrior = Math.max(x.streckPct, 0.002) / sumStreck;
+          x.pModel = 0.65 * pPrior + 0.35 * x.pFund;
+        });
       } else {
         horses.forEach(x => { x.pModel = x.pFund; });
       }
@@ -976,16 +1046,22 @@
       for (const x of horses) {
         x.pModel /= totalP;
         x.effectiveStreck = x.streckPct > 0.002 ? x.streckPct : x.pModel;
-        x.evRatio = x.pModel / Math.max(x.effectiveStreck, 0.002);
+        x.evRatio = x.pModel / Math.max(x.effectiveStreck, 0.003);
 
-        if (x.pModel >= 0.34 && x.evRatio >= 0.92) x.tag = "SPIK";
-        else if (x.pModel >= 0.07 && x.evRatio >= 1.35) x.tag = "SKRÄLL";
-        else if (x.effectiveStreck >= 0.28 && x.evRatio < 0.78) x.tag = "FÄLLA";
+        if (x.pModel >= 0.32 && x.evRatio >= 0.90) x.tag = "SPIK";
+        else if (x.pModel >= 0.08 && x.evRatio >= 1.25) x.tag = "SKRÄLL";
+        else if (x.effectiveStreck >= 0.28 && x.evRatio < 0.80) x.tag = "FÄLLA";
         else x.tag = "";
       }
 
-      horses.sort((a, b) => (b.pModel * Math.pow(Math.min(b.evRatio, 2.5), 0.45)) - (a.pModel * Math.pow(Math.min(a.evRatio, 2.5), 0.45)));
-      return horses;
+      // Rankning: Verklig vinstchans styr, EV ger en disciplinerad knuff (aldrig 1%-skrällar före favoriter)
+      horses.sort((a, b) => {
+        const scoreA = a.pModel * Math.pow(Math.min(Math.max(a.evRatio, 0.75), 1.65), 0.35);
+        const scoreB = b.pModel * Math.pow(Math.min(Math.max(b.evRatio, 0.75), 1.65), 0.35);
+        return scoreB - scoreA;
+      });
+
+      return { horses, usesWinOdds, timedCount: timedHorses.length };
     }
 
     function optimizeTicket(allLegs, budgetKr, rowCostOre) {
@@ -1003,7 +1079,8 @@
           if (rows > maxRows) return;
           if (idx === numLegs) {
             if (rows < maxRows * minRowFactor && maxRows > 2) return;
-            const utility = hitProb * Math.pow(evProd, 0.55);
+            // Balanserad nyttofunktion: hög träffchans + måttlig EV-övervikt
+            const utility = hitProb * Math.pow(Math.min(evProd, 2.8), 0.30);
             if (utility > bestScore) {
               bestScore = utility;
               bestCombo = [...current];
@@ -1017,14 +1094,15 @@
             return;
           }
           const leg = allLegs[idx];
-          const maxPick = Math.min(5, leg.length);
+          const maxPick = Math.min(6, leg.length);
           let legProb = 0;
           let legStreck = 0;
           for (let k = 1; k <= maxPick; k++) {
             legProb += leg[k - 1].pModel;
             legStreck += leg[k - 1].effectiveStreck;
             current[idx] = k;
-            search(idx + 1, rows * k, hitProb * legProb, evProd * (legProb / Math.max(legStreck, 0.005)));
+            const legEv = legProb / Math.max(legStreck, 0.005);
+            search(idx + 1, rows * k, hitProb * legProb, evProd * legEv);
           }
         }
 
@@ -1032,8 +1110,7 @@
         return { bestCombo, bestStats };
       }
 
-      // Försök först hitta en välfylld kupong, fall tillbaka utan nedre gräns om budgeten är udda
-      let result = runSearch(0.35);
+      let result = runSearch(0.45);
       if (!result.bestCombo) result = runSearch(0);
       if (!result.bestCombo) {
         result = {
@@ -1057,19 +1134,21 @@
 
       try {
         const gameId = await findNextGame(selectedGame);
-        status.textContent = `Analyserar senaste form, tider & odds för ${gameId}...`;
+        status.textContent = `Analyserar fart, tillägg, spår & odds för ${gameId}...`;
         const data = await fetchAtgJson(`/games/${gameId}`);
         const races = (data.races || []).filter(r => r && r.starts && r.starts.length > 0);
         if (races.length === 0) throw new Error("Startlistan verkar vara tom just nu.");
 
-        const allLegs = races.map((race, idx) => evaluateRace(race, idx, selectedGame));
+        const evals = races.map((race, idx) => evaluateRace(race, idx, selectedGame));
+        const allLegs = evals.map(e => e.horses);
         if (allLegs.some(l => l.length === 0)) throw new Error("Ett av loppen saknar startande hästar.");
 
+        const sharpLegs = evals.filter(e => e.usesWinOdds).length;
         const rowCostOre = ROW_COSTS_ORE[selectedGame] || 60;
         const { ticket, stats } = optimizeTicket(allLegs, budget, rowCostOre);
 
-        latestResult = { gameType: selectedGame, gameId, ticket, stats };
-        renderTicket(selectedGame, gameId, ticket, stats);
+        latestResult = { gameType: selectedGame, gameId, ticket, stats, sharpLegs, totalLegs: races.length };
+        renderTicket(selectedGame, gameId, ticket, stats, sharpLegs, races.length);
         renderRaces(selectedGame, races, allLegs);
         status.textContent = `Uppdaterad ${new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}`;
       } catch (err) {
@@ -1105,18 +1184,26 @@
         if (pastIds.length === 0) throw new Error("Hittade inga avslutade V75-omgångar.");
 
         const results = [];
+        let spikTotal = 0;
+        let spikHits = 0;
+
         for (const g of pastIds) {
           status.textContent = `Simulerar ${g.id}...`;
           const data = await fetchAtgJson(`/games/${g.id}`);
           const races = (data.races || []).filter(r => r && r.starts && r.starts.length > 0);
-          const allLegs = races.map((race, idx) => evaluateRace(race, idx, "V75"));
+          const allLegs = races.map((race, idx) => evaluateRace(race, idx, "V75").horses);
           if (allLegs.some(l => l.length === 0)) continue;
 
           const { ticket, stats } = optimizeTicket(allLegs, budget, ROW_COSTS_ORE.V75);
 
           let hits = 0;
           ticket.forEach(leg => {
-            if (leg.some(h => h.isWinner)) hits++;
+            const won = leg.some(h => h.isWinner);
+            if (won) hits++;
+            if (leg.length === 1) {
+              spikTotal++;
+              if (won) spikHits++;
+            }
           });
 
           const dateLabel = g.id.split("_")[1] || g.id;
@@ -1130,7 +1217,9 @@
         document.getElementById("btSummary").textContent = `${results.length} senaste V75 (max ${budget} kr)`;
         document.getElementById("btAvgHits").textContent = `Snitt ${avgHits} / 7 rätt`;
 
-        document.getElementById("btRows").innerHTML = results.map(r => {
+        const spikInfo = spikTotal > 0 ? `<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Spikträff: ${spikHits} av ${spikTotal} spikar vann (${Math.round((spikHits / spikTotal) * 100)}%)</div>` : "";
+
+        document.getElementById("btRows").innerHTML = spikInfo + results.map(r => {
           const cls = r.hits >= 6 ? "bt-good" : (r.hits === 5 ? "bt-mid" : "bt-low");
           return `
             <div class="bt-row">
@@ -1152,7 +1241,6 @@
       }
     }
 
-    // Systemkoll / Hälsotest
     async function runDiagnostics() {
       const btn = document.getElementById("diagBtn");
       const card = document.getElementById("diagCard");
@@ -1177,7 +1265,6 @@
         `).join("");
       };
 
-      // 1. Mobilminne (localStorage)
       try {
         localStorage.setItem("_tq_test", "1");
         localStorage.removeItem("_tq_test");
@@ -1187,7 +1274,6 @@
       }
       renderChecks();
 
-      // 2. Anslutning till ATG & Proxy
       let sampleGameId = null;
       try {
         const res = await fetchAtgWithMeta(`/calendar/day/${getLocalDateString(0)}`);
@@ -1197,7 +1283,6 @@
           level: "ok",
           badge: "OK"
         });
-        // Försök hitta en V75-omgång för datakoll
         for (let d = 0; d <= 7 && !sampleGameId; d++) {
           try {
             const c = await fetchAtgJson(`/calendar/day/${getLocalDateString(d)}`);
@@ -1205,47 +1290,42 @@
           } catch (e) {}
         }
       } catch (e) {
-        checks.push({
-          name: "ATG-anslutning",
-          detail: "Ingen kontakt med ATG eller proxys just nu",
-          level: "err",
-          badge: "FEL"
-        });
+        checks.push({ name: "ATG-anslutning", detail: "Ingen kontakt med ATG just nu", level: "err", badge: "FEL" });
       }
       renderChecks();
 
-      // 3. Datastruktur (har ATG ändrat sitt API?)
       if (sampleGameId) {
         try {
           const g = await fetchAtgJson(`/games/${sampleGameId}`);
           const races = g.races || [];
-          const firstStart = races[0] && races[0].starts && races[0].starts[0];
-          const hasHorse = Boolean(firstStart && firstStart.horse && firstStart.horse.name);
-          const hasPools = Boolean(firstStart && firstStart.pools);
-          if (races.length === 7 && hasHorse && hasPools) {
+          const evals = races.map((r, i) => evaluateRace(r, i, "V75"));
+          const totalHorses = evals.reduce((a, e) => a + e.horses.length, 0);
+          const totalTimed = evals.reduce((a, e) => a + e.timedCount, 0);
+          const sharpCount = evals.filter(e => e.usesWinOdds).length;
+
+          if (races.length === 7 && totalTimed > totalHorses * 0.6) {
             checks.push({
-              name: "ATG Dataformat",
-              detail: `${sampleGameId}: 7 lopp, hästar & odds hittades`,
+              name: "ATG Data & Rekord",
+              detail: `${totalTimed}/${totalHorses} hästar med tider · Vinnarodds i ${sharpCount}/7 lopp`,
               level: "ok",
               badge: "OK"
             });
           } else {
             checks.push({
-              name: "ATG Dataformat",
-              detail: "Oväntad struktur i startlistan — ATG kan ha ändrat API:t",
+              name: "ATG Data & Rekord",
+              detail: `Hittade bara tider på ${totalTimed}/${totalHorses} hästar`,
               level: "warn",
               badge: "KOLLA"
             });
           }
         } catch (e) {
-          checks.push({ name: "ATG Dataformat", detail: "Kunde inte läsa startlistan", level: "err", badge: "FEL" });
+          checks.push({ name: "ATG Data & Rekord", detail: "Kunde inte läsa startlistan", level: "err", badge: "FEL" });
         }
       } else {
-        checks.push({ name: "ATG Dataformat", detail: "Ingen V75-omgång hittades inom 7 dagar att kontrollera", level: "warn", badge: "HOPPAD" });
+        checks.push({ name: "ATG Data & Rekord", detail: "Ingen V75-omgång inom 7 dagar att testa", level: "warn", badge: "HOPPAD" });
       }
       renderChecks();
 
-      // 4. Matte- & Budgetmotor (syntetiskt test)
       try {
         const mockRace = {
           distance: 2140,
@@ -1253,15 +1333,16 @@
           starts: [1, 2, 3, 4].map(n => ({
             number: n,
             postPosition: n,
+            distance: 2140,
             horse: {
               name: `Test ${n}`,
-              records: [{ distance: 2140, startMethod: "auto", time: { minutes: 1, seconds: 12 + n, tenths: 0 } }],
+              record: { distance: "medium", startMethod: "auto", time: { minutes: 1, seconds: 12 + n, tenths: 0 } },
               statistics: { life: { starts: 10, earnings: 200000, places: { "1": 4 - n, "2": 2, "3": 1 } } }
             },
-            pools: { V75: { betDistribution: 2500 }, vinnare: { odds: 200 + n * 100 } }
+            pools: { V75: { betDistribution: 2500 }, vinnare: { odds: 200 + n * 150 } }
           }))
         };
-        const legs = Array.from({ length: 7 }, (_, i) => evaluateRace(mockRace, i, "V75"));
+        const legs = Array.from({ length: 7 }, (_, i) => evaluateRace(mockRace, i, "V75").horses);
         const pSum = legs[0].reduce((a, x) => a + x.pModel, 0);
         const opt = optimizeTicket(legs, 60, ROW_COSTS_ORE.V75);
         const mathOk = Math.abs(pSum - 1.0) < 0.001 && !Number.isNaN(opt.stats.evMult) && opt.stats.cost <= 60;
@@ -1277,7 +1358,7 @@
       renderChecks();
 
       const allOk = checks.every(c => c.level === "ok");
-      status.textContent = allOk ? "Alla system är gröna och redo för spel!" : "Systemkollen klar — se detaljer ovan.";
+      status.textContent = allOk ? "Alla system är gröna och kalibrerade!" : "Systemkollen klar — se detaljer ovan.";
       btn.disabled = false;
       btn.textContent = "Systemkoll";
     }
@@ -1286,12 +1367,21 @@
       return val % 1 === 0 ? `${val} kr` : `${val.toFixed(2).replace(".", ",")} kr`;
     }
 
-    function renderTicket(gameType, gameId, ticket, stats) {
+    function renderTicket(gameType, gameId, ticket, stats, sharpLegs, totalLegs) {
       document.getElementById("ticketCard").classList.remove("hidden");
       const cleanCost = formatKr(stats.cost);
       document.getElementById("ticketGameId").textContent = `${gameType} · ${gameId}`;
       document.getElementById("ticketSummary").textContent = `${stats.rows} rader · ${cleanCost}`;
       document.getElementById("ticketEv").textContent = `EV ${stats.evMult.toFixed(2)}x`;
+
+      const banner = document.getElementById("modeBanner");
+      if (sharpLegs >= totalLegs * 0.7) {
+        banner.className = "mode-banner mode-sharp";
+        banner.textContent = `Skarp data: Raka vinnarodds aktiva i ${sharpLegs}/${totalLegs} lopp`;
+      } else {
+        banner.className = "mode-banner mode-prelim";
+        banner.textContent = `Preliminär kupong: Kör igen ca kl. 15:35 när vinnarodds & barfota satt sig`;
+      }
 
       document.getElementById("ticketRows").innerHTML = ticket.map((leg, idx) => {
         const isSpik = leg.length === 1;
@@ -1318,7 +1408,7 @@
       document.getElementById("racesContainer").innerHTML = allLegs.map((horses, idx) => {
         const race = races[idx];
         const rowsHtml = horses.slice(0, 5).map(h => {
-          const evClass = h.evRatio >= 1.25 ? "ev-pos" : (h.evRatio < 0.8 ? "ev-neg" : "");
+          const evClass = h.evRatio >= 1.18 ? "ev-pos" : (h.evRatio < 0.82 ? "ev-neg" : "");
           let badge = "";
           if (h.tag === "SPIK") badge = `<span class="mini-tag t-spik">Spik</span>`;
           if (h.tag === "SKRÄLL") badge = `<span class="mini-tag t-skrall">Skräll</span>`;
