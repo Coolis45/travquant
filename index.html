@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TravQuant</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TravQuant" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='42' fill='%2309090b'/%3E%3Crect x='6' y='6' width='168' height='168' rx='36' fill='none' stroke='%2327272a' stroke-width='4'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='84'%3E%F0%9F%8F%87%3C/text%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121215;
+      --surface-elevated: #18181c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.12);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(44px + env(safe-area-inset-bottom)) 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app { max-width: 540px; margin: 0 auto; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0 20px 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+    }
+
+    .logo-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .version-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .net-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* Segmented Controls */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 9px 0;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface-elevated);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Budget Row */
+    .budget-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .chip-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 12px;
+      padding: 11px 0;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .budget-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .budget-input-wrap input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 30px 11px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      text-align: right;
+    }
+
+    .budget-input-wrap input:focus { border-color: var(--accent); }
+
+    .budget-unit {
+      position: absolute;
+      right: 11px;
+      font-size: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Buttons */
+    .cta-btn {
+      width: 100%;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .cta-btn:active { transform: scale(0.985); }
+    .cta-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .sub-cta-btn {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sub-cta-btn:active { background: var(--surface-elevated); }
+    .sub-cta-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .status-text {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 12px;
+      min-height: 16px;
+    }
+
+    /* Diagnostics Card */
+    .diag-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      gap: 10px;
+    }
+    .diag-row:first-of-type { border-top: none; }
+    .diag-name { font-weight: 600; color: var(--text); }
+    .diag-detail { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .diag-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .diag-ok { background: var(--accent-soft); color: var(--accent); }
+    .diag-warn { background: var(--gold-soft); color: var(--gold); }
+    .diag-err { background: var(--danger-soft); color: var(--danger); }
+
+    /* Ticket Display */
+    .ticket-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 16px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ticket-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 2px 0 0 0;
+    }
+
+    .ticket-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .ev-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+
+    .leg-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .leg-row:last-of-type { border-bottom: none; }
+
+    .leg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 92px;
+    }
+
+    .leg-idx {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .role-dot {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
+    }
+    .role-spik { background: var(--gold-soft); color: var(--gold); }
+    .role-las { background: var(--surface-elevated); color: var(--text-secondary); }
+
+    .leg-picks {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .pick-pill {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pick-num {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Collapsible How-To */
+    details.howto {
+      margin-top: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    details.howto summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.howto summary::-webkit-details-marker { display: none; }
+    details.howto ol { margin: 8px 0 2px 0; padding-left: 18px; }
+    details.howto li { margin-bottom: 4px; }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .ghost-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .ghost-btn:active { background: #222228; }
+
+    /* Race Breakdown Accordion */
+    details.race-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    details.race-item summary {
+      padding: 14px 16px;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    details.race-item summary::-webkit-details-marker { display: none; }
+
+    .race-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .horse-list {
+      padding: 0 16px 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .h-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .h-row:last-child { border-bottom: none; }
+
+    .h-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .h-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .h-info { min-width: 0; }
+    .h-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .h-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-tag {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .t-spik { background: var(--gold-soft); color: var(--gold); }
+    .t-skrall { background: var(--accent-soft); color: var(--accent); }
+    .t-falla { background: var(--danger-soft); color: var(--danger); }
+
+    .h-right { text-align: right; flex-shrink: 0; }
+    .h-ev { font-size: 13px; font-weight: 700; }
+    .ev-pos { color: var(--accent); }
+    .ev-neg { color: var(--danger); }
+    .h-pct { font-size: 11px; color: var(--text-muted); }
+
+    /* Backtest Box */
+    .bt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .bt-hits {
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+    }
+    .bt-good { background: var(--accent-soft); color: var(--accent); }
+    .bt-mid { background: var(--gold-soft); color: var(--gold); }
+    .bt-low { background: var(--surface-elevated); color: var(--text-secondary); }
+
+    /* Log Card */
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .log-title { font-size: 14px; font-weight: 600; }
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .log-entry {
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .log-entry-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .log-entry-sub { color: var(--text-muted); margin-bottom: 8px; }
+    .log-win-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+    }
+    .log-win-wrap input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+      width: 90px;
+      outline: none;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="logo">
+        <span class="logo-dot"></span>
+        <span>TravQuant</span>
+        <span class="version-tag">v3.1</span>
+      </div>
+      <div id="nettoBadge" class="net-pill">Netto 0 kr</div>
+    </header>
+
+    <div class="card">
+      <span class="section-label">Spelform</span>
+      <div class="segmented" id="gameSelector">
+        <button class="seg-btn active" data-game="V75" onclick="selectGame('V75')">V75 · 0,60 kr</button>
+        <button class="seg-btn" data-game="V86" onclick="selectGame('V86')">V86 · 0,25 kr</button>
+        <button class="seg-btn" data-game="V64" onclick="selectGame('V64')">V64 · 1,00 kr</button>
+      </div>
+
+      <span class="section-label">Maxbudget</span>
+      <div class="budget-row">
+        <button class="chip-btn" data-val="40" onclick="selectBudget(40)">40 kr</button>
+        <button class="chip-btn active" data-val="60" onclick="selectBudget(60)">60 kr</button>
+        <div class="budget-input-wrap">
+          <input type="number" id="budgetInput" value="60" min="10" max="5000" step="5" />
+          <span class="budget-unit">kr</span>
+        </div>
+      </div>
+
+      <button id="runBtn" class="cta-btn" onclick="runAnalysis()">Analysera & bygg kupong</button>
+      <div class="secondary-grid">
+        <button id="btBtn" class="sub-cta-btn" onclick="runBacktest()">Backtest (senaste V75)</button>
+        <button id="diagBtn" class="sub-cta-btn" onclick="runDiagnostics()">Systemkoll</button>
+      </div>
+      <div id="statusBar" class="status-text">Kör ca 45 min före start (15:35 lör) för skarpast data</div>
+    </div>
+
+    <div id="diagCard" class="card hidden">
+      <div class="log-header" style="margin-bottom:6px;">
+        <span class="log-title">Systemkoll & Diagnostik</span>
+        <button class="text-btn" onclick="document.getElementById('diagCard').classList.add('hidden')">Stäng</button>
+      </div>
+      <div id="diagRows"></div>
+    </div>
+
+    <div id="backtestCard" class="card hidden">
+      <div class="ticket-top">
+        <div>
+          <div class="ticket-sub">Historisk simulering (utan tjuvkik)</div>
+          <h2 class="ticket-title" id="btSummary">Backtest</h2>
+        </div>
+        <div class="ev-tag" id="btAvgHits">Snitt: -</div>
+      </div>
+      <div id="btRows"></div>
+    </div>
+
+    <div id="ticketCard" class="card hidden">
+      <div class="ticket-top">
+        <div>
+          <div class="ticket-sub" id="ticketGameId">V75</div>
+          <h2 class="ticket-title" id="ticketSummary">96 rader · 57,60 kr</h2>
+        </div>
+        <div class="ev-tag" id="ticketEv">EV 1.32x</div>
+      </div>
+
+      <div id="ticketRows"></div>
+
+      <details class="howto">
+        <summary>
+          <span>Så lämnar du in kupongen på ATG</span>
+          <span>▾</span>
+        </summary>
+        <ol id="howtoSteps"></ol>
+      </details>
+
+      <div class="action-grid">
+        <button class="ghost-btn" id="copyBtn" onclick="copyTicket()">Kopiera rader</button>
+        <button class="ghost-btn" id="saveBtn" onclick="saveCurrentTicket()">Spara i logg</button>
+      </div>
+    </div>
+
+    <div id="racesContainer"></div>
+
+    <div class="card">
+      <div class="log-header">
+        <span class="log-title">Resultatlogg</span>
+        <button class="text-btn" onclick="clearLogs()">Rensa</button>
+      </div>
+      <div id="logContainer" style="color:var(--text-muted);font-size:12px;">Inga sparade spel ännu.</div>
+    </div>
+  </div>
+
+  <script>
+    // Webbmanifest för hemskärms-app
+    try {
+      const manifest = {
+        name: "TravQuant",
+        short_name: "TravQuant",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#09090b",
+        theme_color: "#09090b",
+        icons: [{
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2309090b'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='250'%3E%F0%9F%8F%87%3C/text%3E%3C/svg%3E",
+          sizes: "512x512",
+          type: "image/svg+xml"
+        }]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+    } catch (e) {}
+
+    const ATG_BASE = "https://www.atg.se/services/racinginfo/v1/api";
+    // Exakta radpriser i ören (heltal för att slippa decimalfel)
+    const ROW_COSTS_ORE = { V75: 60, V86: 25, V64: 100 };
+
+    const AUTO_POST_BIAS = {
+      1: 1.04, 2: 1.06, 3: 1.06, 4: 1.07, 5: 1.06, 6: 1.01,
+      7: 0.97, 8: 0.93, 9: 0.99, 10: 1.00, 11: 0.96, 12: 0.92
+    };
+
+    const VOLT_POST_BIAS = {
+      1: 1.07, 2: 0.96, 3: 1.04, 4: 0.95, 5: 0.97, 6: 1.05,
+      7: 1.04, 8: 0.99, 9: 0.98, 10: 0.97, 11: 0.96, 12: 0.95,
+      13: 0.94, 14: 0.93, 15: 0.92
+    };
+
+    let selectedGame = "V75";
+    let latestResult = null;
+
+    function selectGame(game) {
+      selectedGame = game;
+      document.querySelectorAll("#gameSelector .seg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.game === game);
+      });
+    }
+
+    function selectBudget(val) {
+      document.getElementById("budgetInput").value = val;
+      document.querySelectorAll(".chip-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.val) === val);
+      });
+    }
+
+    document.getElementById("budgetInput").addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      document.querySelectorAll(".chip-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.val) === val);
+      });
+    });
+
+    function getLocalDateString(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          headers: { "Accept": "application/json" },
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json || typeof json !== "object") throw new Error("Ogiltig JSON");
+        return json;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    async function fetchAtgWithMeta(endpoint) {
+      const targetUrl = `${ATG_BASE}${endpoint}`;
+      const routes = [
+        { name: "ATG Direkt", url: targetUrl },
+        { name: "CorsProxy", url: `https://corsproxy.io/?${encodeURIComponent(targetUrl)}` },
+        { name: "AllOrigins", url: `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}` },
+        { name: "CodeTabs", url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}` }
+      ];
+
+      const t0 = performance.now();
+      for (const route of routes) {
+        try {
+          const data = await fetchWithTimeout(route.url, 6000);
+          return { data, route: route.name, ms: Math.round(performance.now() - t0) };
+        } catch (e) {}
+      }
+      throw new Error("Kunde inte nå ATG (alla anslutningsvägar blockerade eller nere).");
+    }
+
+    async function fetchAtgJson(endpoint) {
+      const res = await fetchAtgWithMeta(endpoint);
+      return res.data;
+    }
+
+    async function findNextGame(gameType) {
+      for (let offset = 0; offset <= 10; offset++) {
+        const dayStr = getLocalDateString(offset);
+        try {
+          const cal = await fetchAtgJson(`/calendar/day/${dayStr}`);
+          const games = (cal.games && cal.games[gameType]) || [];
+          const upcoming = games.find(g => g.status !== "results");
+          if (upcoming) return upcoming.id;
+        } catch (e) {}
+      }
+      throw new Error(`Ingen kommande ${gameType}-omgång hittades de närmaste 10 dagarna.`);
+    }
+
+    function timeObjToSeconds(t) {
+      if (!t || typeof t !== "object") return null;
+      const min = Number(t.minutes);
+      const sec = Number(t.seconds);
+      const tenths = Number(t.tenths || 0);
+      if (Number.isNaN(min) || Number.isNaN(sec)) return null;
+      const total = min * 60 + sec + tenths / 10.0;
+      return (total >= 65.0 && total <= 90.0) ? total : null;
+    }
+
+    function normalizeSingleTime(rawSec, dist = 2140, method = "auto") {
+      let adj = rawSec;
+      if (dist <= 1700) adj += 0.85;
+      else if (dist >= 2600) adj -= 0.85;
+      if (method === "volt") adj -= 1.20;
+      return adj;
+    }
+
+    function analyzeHorseTimesAndForm(horseObj) {
+      let bestCareer = null;
+      for (const rec of (horseObj.records || [])) {
+        const s = timeObjToSeconds(rec.time);
+        if (s !== null) {
+          const norm = normalizeSingleTime(s, rec.distance || 2140, rec.startMethod || "auto");
+          if (bestCareer === null || norm < bestCareer) bestCareer = norm;
+        }
+      }
+
+      const recentStarts = (horseObj.results || []).slice(0, 5);
+      const recentTimes = [];
+      let recentTop3 = 0;
+      let recentGallops = 0;
+
+      for (const r of recentStarts) {
+        if (r.galloped || r.disqualified) recentGallops++;
+        const placeNum = Number(r.place);
+        if (placeNum >= 1 && placeNum <= 3) recentTop3++;
+
+        const s = timeObjToSeconds(r.kmTime);
+        if (s !== null && !r.disqualified) {
+          recentTimes.push(normalizeSingleTime(s, r.distance || 2140, r.startMethod || "auto"));
+        }
+      }
+
+      const avgRecentTime = recentTimes.length > 0
+        ? recentTimes.reduce((a, b) => a + b, 0) / recentTimes.length
+        : null;
+
+      let blendedTime = 75.5;
+      if (avgRecentTime !== null && bestCareer !== null) {
+        blendedTime = 0.65 * avgRecentTime + 0.35 * bestCareer;
+      } else if (avgRecentTime !== null) {
+        blendedTime = avgRecentTime;
+      } else if (bestCareer !== null) {
+        blendedTime = bestCareer;
+      }
+
+      const formDelta = recentStarts.length > 0
+        ? (recentTop3 / recentStarts.length) * 0.45 - (recentGallops / recentStarts.length) * 0.55
+        : 0;
+
+      return { blendedTime, formDelta, recentGallops, hasData: (avgRecentTime !== null || bestCareer !== null) };
+    }
+
+    function getEntityWinRate(entityObj, minStarts = 10) {
+      const years = (entityObj && entityObj.statistics && entityObj.statistics.years) || {};
+      const yrKeys = Object.keys(years).sort();
+      if (yrKeys.length === 0) return 0.10;
+      const latest = years[yrKeys[yrKeys.length - 1]];
+      const starts = Number(latest.starts) || 0;
+      const wins = Number((latest.places && latest.places["1"])) || 0;
+      if (starts <= minStarts) return 0.10;
+      return (wins + 2) / (starts + 20);
+    }
+
+    function evaluateRace(race, raceIdx, gameType) {
+      const raceDist = race.distance || 2140;
+      const raceMethod = race.startMethod || "auto";
+      const starts = (race.starts || []).filter(s => s && !s.scratched);
+      if (starts.length === 0) return [];
+
+      const horses = starts.map(s => {
+        const num = s.number || 0;
+        const post = s.postPosition || num;
+        const h = s.horse || {};
+        const name = h.name || `Häst ${num}`;
+
+        const timeForm = analyzeHorseTimesAndForm(h);
+
+        const life = (h.statistics && h.statistics.life) || {};
+        const totalStarts = Math.max(Number(life.starts) || 0, 1);
+        const places = life.places || {};
+        const wins = Number(places["1"]) || 0;
+        const top3 = wins + (Number(places["2"]) || 0) + (Number(places["3"]) || 0);
+        const earnings = Number(life.earnings) || 0;
+
+        const winRate = (wins + 0.8) / (totalStarts + 6.0);
+        const placeRate = (top3 + 2.0) / (totalStarts + 6.0);
+        const classScore = Math.log10(Math.max(earnings / totalStarts, 1000));
+
+        const driver = s.driver || {};
+        const driverName = `${driver.firstName || ""} ${driver.lastName || ""}`.trim() || "Okänd kusk";
+        const dWinRate = getEntityWinRate(driver, 10);
+        const tWinRate = getEntityWinRate(s.trainer, 15);
+
+        const shoes = h.shoes || {};
+        const frontBare = shoes.front && shoes.front.hasShoe === false;
+        const backBare = shoes.back && shoes.back.hasShoe === false;
+        const shoeChanged = (shoes.front && shoes.front.changed) || (shoes.back && shoes.back.changed);
+        const sulkyCode = (s.sulky && s.sulky.type && s.sulky.type.code) || "";
+
+        let equipBonus = 0.0;
+        const equipTags = [];
+        if (frontBare && backBare) { equipBonus += 0.35; equipTags.push("Barfota r.o."); }
+        else if (frontBare || backBare) { equipBonus += 0.15; equipTags.push("Halvbarfota"); }
+        if (shoeChanged && (frontBare || backBare)) { equipBonus += 0.20; equipTags.push("Växel"); }
+        if (sulkyCode === "AM") { equipBonus += 0.25; equipTags.push("Jänkare"); }
+        if (timeForm.recentGallops >= 2) { equipTags.push("Galopprisk"); }
+
+        const biasMap = raceMethod === "auto" ? AUTO_POST_BIAS : VOLT_POST_BIAS;
+        let postMult = biasMap[post] || 0.98;
+        if (raceDist <= 1700 && raceMethod === "auto" && post <= 5) postMult += 0.03;
+
+        const pools = s.pools || {};
+        const distRaw = Number(pools[gameType] && pools[gameType].betDistribution) || 0;
+        const streckPct = distRaw / 10000.0;
+        const winOddsRaw = Number(pools.vinnare && pools.vinnare.odds) || 0;
+        const winOdds = winOddsRaw > 0 ? winOddsRaw / 100.0 : 0.0;
+
+        const isWinner = Boolean(s.result && Number(s.result.place) === 1);
+
+        return {
+          leg: raceIdx + 1, num, post, name, driver: driverName,
+          normTime: timeForm.blendedTime, hasTimeData: timeForm.hasData,
+          formDelta: timeForm.formDelta, winRate, placeRate, classScore,
+          dWinRate, tWinRate, equipBonus, equipTags: equipTags.join(" · "),
+          postMult, streckPct, winOdds, isWinner
+        };
+      });
+
+      const timedHorses = horses.filter(x => x.hasTimeData);
+      const avgTime = timedHorses.length > 0
+        ? timedHorses.reduce((acc, x) => acc + x.normTime, 0) / timedHorses.length
+        : 75.5;
+
+      for (const x of horses) {
+        const effectiveTime = x.hasTimeData ? x.normTime : avgTime;
+        const speedDiff = avgTime - effectiveTime;
+        x.rawPower = (
+          speedDiff * 1.05 +
+          x.winRate * 5.2 +
+          x.placeRate * 2.0 +
+          x.classScore * 0.45 +
+          x.dWinRate * 4.0 +
+          x.tWinRate * 2.5 +
+          x.formDelta +
+          x.equipBonus
+        ) * x.postMult;
+      }
+
+      const maxP = Math.max(...horses.map(x => x.rawPower));
+      const expVals = horses.map(x => Math.exp((x.rawPower - maxP) * 1.15));
+      const sumExp = expVals.reduce((a, b) => a + b, 0) || 1;
+      horses.forEach((x, i) => { x.pFund = expVals[i] / sumExp; });
+
+      const validOdds = horses.filter(x => x.winOdds > 1.0);
+      if (validOdds.length >= horses.length * 0.7) {
+        const impliedSum = validOdds.reduce((acc, x) => acc + (1.0 / x.winOdds), 0) || 1;
+        for (const x of horses) {
+          if (x.winOdds > 1.0) {
+            const pMarket = (1.0 / x.winOdds) / impliedSum;
+            x.pModel = 0.60 * x.pFund + 0.40 * pMarket;
+          } else {
+            x.pModel = x.pFund;
+          }
+        }
+      } else {
+        horses.forEach(x => { x.pModel = x.pFund; });
+      }
+
+      const totalP = horses.reduce((acc, x) => acc + x.pModel, 0) || 1;
+      for (const x of horses) {
+        x.pModel /= totalP;
+        x.effectiveStreck = x.streckPct > 0.002 ? x.streckPct : x.pModel;
+        x.evRatio = x.pModel / Math.max(x.effectiveStreck, 0.002);
+
+        if (x.pModel >= 0.34 && x.evRatio >= 0.92) x.tag = "SPIK";
+        else if (x.pModel >= 0.07 && x.evRatio >= 1.35) x.tag = "SKRÄLL";
+        else if (x.effectiveStreck >= 0.28 && x.evRatio < 0.78) x.tag = "FÄLLA";
+        else x.tag = "";
+      }
+
+      horses.sort((a, b) => (b.pModel * Math.pow(Math.min(b.evRatio, 2.5), 0.45)) - (a.pModel * Math.pow(Math.min(a.evRatio, 2.5), 0.45)));
+      return horses;
+    }
+
+    function optimizeTicket(allLegs, budgetKr, rowCostOre) {
+      const budgetOre = Math.max(rowCostOre, Math.round(budgetKr * 100));
+      const maxRows = Math.max(1, Math.floor(budgetOre / rowCostOre));
+      const numLegs = allLegs.length;
+
+      function runSearch(minRowFactor) {
+        let bestScore = -1;
+        let bestCombo = null;
+        let bestStats = null;
+        const current = new Array(numLegs).fill(1);
+
+        function search(idx, rows, hitProb, evProd) {
+          if (rows > maxRows) return;
+          if (idx === numLegs) {
+            if (rows < maxRows * minRowFactor && maxRows > 2) return;
+            const utility = hitProb * Math.pow(evProd, 0.55);
+            if (utility > bestScore) {
+              bestScore = utility;
+              bestCombo = [...current];
+              bestStats = {
+                rows,
+                cost: (rows * rowCostOre) / 100,
+                hitProb,
+                evMult: evProd
+              };
+            }
+            return;
+          }
+          const leg = allLegs[idx];
+          const maxPick = Math.min(5, leg.length);
+          let legProb = 0;
+          let legStreck = 0;
+          for (let k = 1; k <= maxPick; k++) {
+            legProb += leg[k - 1].pModel;
+            legStreck += leg[k - 1].effectiveStreck;
+            current[idx] = k;
+            search(idx + 1, rows * k, hitProb * legProb, evProd * (legProb / Math.max(legStreck, 0.005)));
+          }
+        }
+
+        search(0, 1, 1.0, 1.0);
+        return { bestCombo, bestStats };
+      }
+
+      // Försök först hitta en välfylld kupong, fall tillbaka utan nedre gräns om budgeten är udda
+      let result = runSearch(0.35);
+      if (!result.bestCombo) result = runSearch(0);
+      if (!result.bestCombo) {
+        result = {
+          bestCombo: new Array(numLegs).fill(1),
+          bestStats: { rows: 1, cost: rowCostOre / 100, hitProb: 0, evMult: 1 }
+        };
+      }
+
+      const ticket = allLegs.map((leg, idx) => leg.slice(0, result.bestCombo[idx]));
+      return { ticket, stats: result.bestStats };
+    }
+
+    async function runAnalysis() {
+      const btn = document.getElementById("runBtn");
+      const status = document.getElementById("statusBar");
+      const budget = Math.max(10, parseFloat(document.getElementById("budgetInput").value) || 60);
+
+      btn.disabled = true;
+      btn.textContent = "Hämtar ATG-data...";
+      status.textContent = `Söker nästa kommande ${selectedGame}-omgång...`;
+
+      try {
+        const gameId = await findNextGame(selectedGame);
+        status.textContent = `Analyserar senaste form, tider & odds för ${gameId}...`;
+        const data = await fetchAtgJson(`/games/${gameId}`);
+        const races = (data.races || []).filter(r => r && r.starts && r.starts.length > 0);
+        if (races.length === 0) throw new Error("Startlistan verkar vara tom just nu.");
+
+        const allLegs = races.map((race, idx) => evaluateRace(race, idx, selectedGame));
+        if (allLegs.some(l => l.length === 0)) throw new Error("Ett av loppen saknar startande hästar.");
+
+        const rowCostOre = ROW_COSTS_ORE[selectedGame] || 60;
+        const { ticket, stats } = optimizeTicket(allLegs, budget, rowCostOre);
+
+        latestResult = { gameType: selectedGame, gameId, ticket, stats };
+        renderTicket(selectedGame, gameId, ticket, stats);
+        renderRaces(selectedGame, races, allLegs);
+        status.textContent = `Uppdaterad ${new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}`;
+      } catch (err) {
+        status.textContent = `Fel: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analysera & bygg kupong";
+      }
+    }
+
+    async function runBacktest() {
+      const btBtn = document.getElementById("btBtn");
+      const status = document.getElementById("statusBar");
+      const budget = Math.max(10, parseFloat(document.getElementById("budgetInput").value) || 60);
+
+      btBtn.disabled = true;
+      btBtn.textContent = "Testar...";
+      status.textContent = "Letar upp avslutade V75-lördagar hos ATG...";
+
+      try {
+        const pastIds = [];
+        for (let offset = -1; offset >= -35 && pastIds.length < 4; offset--) {
+          const dayStr = getLocalDateString(offset);
+          try {
+            const cal = await fetchAtgJson(`/calendar/day/${dayStr}`);
+            const games = (cal.games && cal.games.V75) || [];
+            for (const g of games) {
+              if (g.status === "results" && pastIds.length < 4) pastIds.push(g);
+            }
+          } catch (e) {}
+        }
+
+        if (pastIds.length === 0) throw new Error("Hittade inga avslutade V75-omgångar.");
+
+        const results = [];
+        for (const g of pastIds) {
+          status.textContent = `Simulerar ${g.id}...`;
+          const data = await fetchAtgJson(`/games/${g.id}`);
+          const races = (data.races || []).filter(r => r && r.starts && r.starts.length > 0);
+          const allLegs = races.map((race, idx) => evaluateRace(race, idx, "V75"));
+          if (allLegs.some(l => l.length === 0)) continue;
+
+          const { ticket, stats } = optimizeTicket(allLegs, budget, ROW_COSTS_ORE.V75);
+
+          let hits = 0;
+          ticket.forEach(leg => {
+            if (leg.some(h => h.isWinner)) hits++;
+          });
+
+          const dateLabel = g.id.split("_")[1] || g.id;
+          results.push({ dateLabel, hits, total: ticket.length, cost: stats.cost, evMult: stats.evMult });
+        }
+
+        if (results.length === 0) throw new Error("Kunde inte simulera någon omgång.");
+
+        const avgHits = (results.reduce((a, b) => a + b.hits, 0) / results.length).toFixed(1);
+        document.getElementById("backtestCard").classList.remove("hidden");
+        document.getElementById("btSummary").textContent = `${results.length} senaste V75 (max ${budget} kr)`;
+        document.getElementById("btAvgHits").textContent = `Snitt ${avgHits} / 7 rätt`;
+
+        document.getElementById("btRows").innerHTML = results.map(r => {
+          const cls = r.hits >= 6 ? "bt-good" : (r.hits === 5 ? "bt-mid" : "bt-low");
+          return `
+            <div class="bt-row">
+              <div>
+                <strong>V75 · ${r.dateLabel}</strong>
+                <div style="font-size:11px;color:var(--text-muted);">Insats ${formatKr(r.cost)} · EV ${r.evMult.toFixed(2)}x</div>
+              </div>
+              <span class="bt-hits ${cls}">${r.hits} av ${r.total} rätt</span>
+            </div>
+          `;
+        }).join("");
+
+        status.textContent = "Backtest klart! Resultatet visas ovan.";
+      } catch (err) {
+        status.textContent = `Fel: ${err.message}`;
+      } finally {
+        btBtn.disabled = false;
+        btBtn.textContent = "Backtest (senaste V75)";
+      }
+    }
+
+    // Systemkoll / Hälsotest
+    async function runDiagnostics() {
+      const btn = document.getElementById("diagBtn");
+      const card = document.getElementById("diagCard");
+      const rowsEl = document.getElementById("diagRows");
+      const status = document.getElementById("statusBar");
+
+      btn.disabled = true;
+      btn.textContent = "Kollar...";
+      card.classList.remove("hidden");
+      rowsEl.innerHTML = `<div class="diag-row"><span class="diag-name">Kör systemtester...</span></div>`;
+
+      const checks = [];
+      const renderChecks = () => {
+        rowsEl.innerHTML = checks.map(c => `
+          <div class="diag-row">
+            <div>
+              <div class="diag-name">${c.name}</div>
+              <div class="diag-detail">${c.detail}</div>
+            </div>
+            <span class="diag-badge diag-${c.level}">${c.badge}</span>
+          </div>
+        `).join("");
+      };
+
+      // 1. Mobilminne (localStorage)
+      try {
+        localStorage.setItem("_tq_test", "1");
+        localStorage.removeItem("_tq_test");
+        checks.push({ name: "Lokal lagring", detail: "Resultatloggen kan sparas i mobilen", level: "ok", badge: "OK" });
+      } catch (e) {
+        checks.push({ name: "Lokal lagring", detail: "Privat surfläge blockerar sparande av logg", level: "warn", badge: "VARNING" });
+      }
+      renderChecks();
+
+      // 2. Anslutning till ATG & Proxy
+      let sampleGameId = null;
+      try {
+        const res = await fetchAtgWithMeta(`/calendar/day/${getLocalDateString(0)}`);
+        checks.push({
+          name: "ATG-anslutning",
+          detail: `Svarade via ${res.route} på ${res.ms} ms`,
+          level: "ok",
+          badge: "OK"
+        });
+        // Försök hitta en V75-omgång för datakoll
+        for (let d = 0; d <= 7 && !sampleGameId; d++) {
+          try {
+            const c = await fetchAtgJson(`/calendar/day/${getLocalDateString(d)}`);
+            if (c.games && c.games.V75 && c.games.V75.length > 0) sampleGameId = c.games.V75[0].id;
+          } catch (e) {}
+        }
+      } catch (e) {
+        checks.push({
+          name: "ATG-anslutning",
+          detail: "Ingen kontakt med ATG eller proxys just nu",
+          level: "err",
+          badge: "FEL"
+        });
+      }
+      renderChecks();
+
+      // 3. Datastruktur (har ATG ändrat sitt API?)
+      if (sampleGameId) {
+        try {
+          const g = await fetchAtgJson(`/games/${sampleGameId}`);
+          const races = g.races || [];
+          const firstStart = races[0] && races[0].starts && races[0].starts[0];
+          const hasHorse = Boolean(firstStart && firstStart.horse && firstStart.horse.name);
+          const hasPools = Boolean(firstStart && firstStart.pools);
+          if (races.length === 7 && hasHorse && hasPools) {
+            checks.push({
+              name: "ATG Dataformat",
+              detail: `${sampleGameId}: 7 lopp, hästar & odds hittades`,
+              level: "ok",
+              badge: "OK"
+            });
+          } else {
+            checks.push({
+              name: "ATG Dataformat",
+              detail: "Oväntad struktur i startlistan — ATG kan ha ändrat API:t",
+              level: "warn",
+              badge: "KOLLA"
+            });
+          }
+        } catch (e) {
+          checks.push({ name: "ATG Dataformat", detail: "Kunde inte läsa startlistan", level: "err", badge: "FEL" });
+        }
+      } else {
+        checks.push({ name: "ATG Dataformat", detail: "Ingen V75-omgång hittades inom 7 dagar att kontrollera", level: "warn", badge: "HOPPAD" });
+      }
+      renderChecks();
+
+      // 4. Matte- & Budgetmotor (syntetiskt test)
+      try {
+        const mockRace = {
+          distance: 2140,
+          startMethod: "auto",
+          starts: [1, 2, 3, 4].map(n => ({
+            number: n,
+            postPosition: n,
+            horse: {
+              name: `Test ${n}`,
+              records: [{ distance: 2140, startMethod: "auto", time: { minutes: 1, seconds: 12 + n, tenths: 0 } }],
+              statistics: { life: { starts: 10, earnings: 200000, places: { "1": 4 - n, "2": 2, "3": 1 } } }
+            },
+            pools: { V75: { betDistribution: 2500 }, vinnare: { odds: 200 + n * 100 } }
+          }))
+        };
+        const legs = Array.from({ length: 7 }, (_, i) => evaluateRace(mockRace, i, "V75"));
+        const pSum = legs[0].reduce((a, x) => a + x.pModel, 0);
+        const opt = optimizeTicket(legs, 60, ROW_COSTS_ORE.V75);
+        const mathOk = Math.abs(pSum - 1.0) < 0.001 && !Number.isNaN(opt.stats.evMult) && opt.stats.cost <= 60;
+        checks.push({
+          name: "Matte & Budgetmotor",
+          detail: mathOk ? `Testkupong ${opt.stats.rows} rader (${formatKr(opt.stats.cost)}) godkänd` : "Räknefel upptäckt",
+          level: mathOk ? "ok" : "err",
+          badge: mathOk ? "OK" : "FEL"
+        });
+      } catch (e) {
+        checks.push({ name: "Matte & Budgetmotor", detail: e.message, level: "err", badge: "FEL" });
+      }
+      renderChecks();
+
+      const allOk = checks.every(c => c.level === "ok");
+      status.textContent = allOk ? "Alla system är gröna och redo för spel!" : "Systemkollen klar — se detaljer ovan.";
+      btn.disabled = false;
+      btn.textContent = "Systemkoll";
+    }
+
+    function formatKr(val) {
+      return val % 1 === 0 ? `${val} kr` : `${val.toFixed(2).replace(".", ",")} kr`;
+    }
+
+    function renderTicket(gameType, gameId, ticket, stats) {
+      document.getElementById("ticketCard").classList.remove("hidden");
+      const cleanCost = formatKr(stats.cost);
+      document.getElementById("ticketGameId").textContent = `${gameType} · ${gameId}`;
+      document.getElementById("ticketSummary").textContent = `${stats.rows} rader · ${cleanCost}`;
+      document.getElementById("ticketEv").textContent = `EV ${stats.evMult.toFixed(2)}x`;
+
+      document.getElementById("ticketRows").innerHTML = ticket.map((leg, idx) => {
+        const isSpik = leg.length === 1;
+        const pills = leg.map(h => `<span class="pick-pill"><span class="pick-num">${h.num}</span>${h.name}</span>`).join("");
+        return `
+          <div class="leg-row">
+            <div class="leg-meta">
+              <span class="leg-idx">Avd ${idx + 1}</span>
+              <span class="role-dot ${isSpik ? "role-spik" : "role-las"}">${isSpik ? "SPIK" : leg.length + " ST"}</span>
+            </div>
+            <div class="leg-picks">${pills}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("howtoSteps").innerHTML = `
+        <li>Öppna <strong>atg.se</strong> eller ATG-appen och välj <strong>${gameType}</strong>.</li>
+        <li>Markera exakt hästnumren under <strong>Avd 1–${ticket.length}</strong> ovan.</li>
+        <li>Kontrollera att totalpriset står på <strong>${cleanCost}</strong> och lämna in.</li>
+      `;
+    }
+
+    function renderRaces(gameType, races, allLegs) {
+      document.getElementById("racesContainer").innerHTML = allLegs.map((horses, idx) => {
+        const race = races[idx];
+        const rowsHtml = horses.slice(0, 5).map(h => {
+          const evClass = h.evRatio >= 1.25 ? "ev-pos" : (h.evRatio < 0.8 ? "ev-neg" : "");
+          let badge = "";
+          if (h.tag === "SPIK") badge = `<span class="mini-tag t-spik">Spik</span>`;
+          if (h.tag === "SKRÄLL") badge = `<span class="mini-tag t-skrall">Skräll</span>`;
+          if (h.tag === "FÄLLA") badge = `<span class="mini-tag t-falla">Fälla</span>`;
+
+          return `
+            <div class="h-row">
+              <div class="h-left">
+                <div class="h-badge">${h.num}</div>
+                <div class="h-info">
+                  <div class="h-title">${h.name}${badge}</div>
+                  <div class="h-meta">${h.driver}${h.equipTags ? " · " + h.equipTags : ""}</div>
+                </div>
+              </div>
+              <div class="h-right">
+                <div class="h-ev ${evClass}">EV ${h.evRatio.toFixed(2)}</div>
+                <div class="h-pct">${(h.pModel * 100).toFixed(0)}% / ${(h.effectiveStreck * 100).toFixed(0)}%</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <details class="race-item">
+            <summary>
+              <span>${gameType}-${idx + 1}</span>
+              <span class="race-right">
+                <span>${race.distance}m ${race.startMethod === "auto" ? "Auto" : "Volt"}</span>
+                <span>▾</span>
+              </span>
+            </summary>
+            <div class="horse-list">${rowsHtml}</div>
+          </details>
+        `;
+      }).join("");
+    }
+
+    async function copyTicket() {
+      if (!latestResult) return;
+      const lines = [
+        `${latestResult.gameType} (${latestResult.stats.rows} rader, ${formatKr(latestResult.stats.cost)}) · EV ${latestResult.stats.evMult.toFixed(2)}x`,
+        ...latestResult.ticket.map((leg, i) => `Avd ${i + 1}: ${leg.map(h => `${h.num} ${h.name}`).join(", ")}`)
+      ].join("\n");
+
+      try {
+        await navigator.clipboard.writeText(lines);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = lines;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Kopierad ✓";
+      setTimeout(() => { btn.textContent = "Kopiera rader"; }, 1800);
+    }
+
+    function getLogs() {
+      try { return JSON.parse(localStorage.getItem("travquant_logs") || "[]"); }
+      catch { return []; }
+    }
+
+    function saveLogs(logs) {
+      try { localStorage.setItem("travquant_logs", JSON.stringify(logs)); }
+      catch (e) {}
+    }
+
+    function saveCurrentTicket() {
+      if (!latestResult) return;
+      const logs = getLogs();
+      const summary = latestResult.ticket.map((leg, i) => `${i + 1}: ${leg.map(h => h.num).join(",")}`).join(" · ");
+      logs.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString("sv-SE"),
+        gameId: latestResult.gameId,
+        cost: latestResult.stats.cost,
+        win: 0,
+        summary
+      });
+      saveLogs(logs);
+      renderLogs();
+      const btn = document.getElementById("saveBtn");
+      btn.textContent = "Sparad ✓";
+      setTimeout(() => { btn.textContent = "Spara i logg"; }, 1800);
+    }
+
+    function updateWin(id, val) {
+      const logs = getLogs();
+      const item = logs.find(x => x.id === id);
+      if (item) {
+        item.win = parseFloat(val) || 0;
+        saveLogs(logs);
+        renderLogs();
+      }
+    }
+
+    function clearLogs() {
+      try { localStorage.removeItem("travquant_logs"); } catch (e) {}
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const logs = getLogs();
+      const netto = logs.reduce((acc, x) => acc + (x.win - x.cost), 0);
+      const badge = document.getElementById("nettoBadge");
+      badge.textContent = `Netto ${netto >= 0 ? "+" : ""}${Math.round(netto)} kr`;
+      badge.style.color = netto > 0 ? "var(--accent)" : (netto < 0 ? "var(--danger)" : "var(--text-secondary)");
+
+      const container = document.getElementById("logContainer");
+      if (logs.length === 0) {
+        container.innerHTML = "Inga sparade spel ännu.";
+        return;
+      }
+
+      container.innerHTML = logs.map(item => `
+        <div class="log-entry">
+          <div class="log-entry-top">
+            <span>${item.date} · ${item.gameId}</span>
+            <span>-${formatKr(item.cost)}</span>
+          </div>
+          <div class="log-entry-sub">${item.summary}</div>
+          <div class="log-win-wrap">
+            <span style="color:var(--text-secondary);">Utdelning</span>
+            <div>
+              <input type="number" value="${item.win}" onchange="updateWin(${item.id}, this.value)" />
+              <span style="color:var(--text-muted);margin-left:2px;">kr</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    renderLogs();
+  </script>
+</body>
+</html>
