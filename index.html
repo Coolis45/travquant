@@ -609,7 +609,7 @@
         <button id="btBtn" class="sub-cta-btn" onclick="runBacktest()">Backtest (senaste V75)</button>
         <button id="diagBtn" class="sub-cta-btn" onclick="runDiagnostics()">Systemkoll</button>
       </div>
-      <div id="statusBar" class="status-text">Kör ca 45 min före start (15:35 lör) för skarpast vinnarodds</div>
+      <div id="statusBar" class="status-text">Kör ca 35 min före start (14:25 lör) för skarpast vinnarodds</div>
     </div>
 
     <div id="diagCard" class="card hidden">
@@ -1380,7 +1380,7 @@
         banner.textContent = `Skarp data: Raka vinnarodds aktiva i ${sharpLegs}/${totalLegs} lopp`;
       } else {
         banner.className = "mode-banner mode-prelim";
-        banner.textContent = `Preliminär kupong: Kör igen ca kl. 15:35 när vinnarodds & barfota satt sig`;
+        banner.textContent = `Preliminär kupong: Kör igen ca kl. 14:25 när vinnaroddsen satt sig`;
       }
 
       document.getElementById("ticketRows").innerHTML = ticket.map((leg, idx) => {
